@@ -1,5 +1,6 @@
 nodeLinker: hoisted
 allowBuilds:
   '@parcel/watcher': false
+  koffi: false
 overrides:
   '@types/react': 19.3.3

@@ -62,3 +62,9 @@ pnpm 因 rc.5 发布时间较近，按其机制记录仅针对所需包与精确
 - 实施：所有直接 DSH 开发依赖固定为 0.3.0-rc.2；Cordis 4.2、React 19、Node 最低 ^24.22.3 || >=26.13.1，CI 与本次验证使用 Node 24.24.0；移除旧 0.2.2-rc.5 的发布时间豁免，默认供应链策略下冻结锁文件检查通过。图片生成工具按 AgentToolRegistry 为每个 Agent 更新可用性，监听 Agent 创建与凭据记录更新；审批上下文改用宿主工具表；根上下文检查使用 Context.root 符号；会话相关测试使用官方 testkit 的内存 SessionData 与测试夹具；React 类型去重使用 @types/react 19.3.3 精确覆盖，避免测试渲染器与插件使用的 React 19 类型不一致。
 - 已通过：Node 24.24.0 下两套 Oxc tsrs 类型检查、Biome 全量检查、43 项 Node 测试和 Tailwind/tsdown 构建；其中 Node 测试使用正式 DSH 0.3.0-rc.2 的 LLM、工具、设置、会话测试夹具和 locale 运行时，并覆盖 DSH 准入边界与插件挂载。既有 Rust fmt、全部目标 Clippy 和 61 项单元测试保持通过；本次 DSH 适配未修改 Rust 代码。
 - 未执行真实 DSH 0.3.0-rc.2 桌面宿主或完整 Web profile 集成、真实模型及目录请求、凭据读取、安装、推送或发布；本次结论为类型/行为离线验证和兼容声明，不代表完整桌面或真实上游验收。
+
+## DSH 0.3 CI 构建脚本补充（2026-12-15）
+
+- 推送 DSH 0.3 适配后，x86_64-apple-darwin、x86_64-pc-windows-msvc 和 x86_64-unknown-linux-gnu 原生 job 在 `pnpm install --frozen-lockfile` 阶段失败，错误为 `ERR_PNPM_IGNORED_BUILDS: Ignored build scripts: koffi@3.1.1`；Semifold 版本计划 job 成功，其余 job 当时尚未完成。依据：<https://github.com/noctisynth/dsh-codex-provider/actions/runs/49559562843>。
+- koffi 仅由测试夹具 `@deepseek-ai/dsh-agent-loop-testkit` 的自动安装 peer `@deepseek-ai/dsh-fs-local` 引入，当前插件运行时不加载该原生绑定，既有测试也不使用。为避免 CI 执行未被请求的原生构建，在 `allowBuilds` 中显式将 `koffi` 设为 `false`，保留现有 `@parcel/watcher: false`，不放宽供应链策略，不改锁文件。
+- 已在空目录使用相同的 package、lockfile 和 pnpm-workspace 配置，在 Node 24.24.0 下执行 `pnpm install --frozen-lockfile`；退出码 0，未再报告 ignored build 错误。该补充修复不改变此前 DSH 适配的验证边界与未验证范围。

@@ -173,7 +173,7 @@ impl Transport {
                 .client
                 .get("https://chatgpt.com/backend-api/codex/models")
                 // Catalog compatibility uses the Codex version, not this crate's version.
-                .query(&[("client_version", "0.170.0")]),
+                .query(&[("client_version", "0.177.4")]),
         };
         let response = self
             .authorized(session, request)?

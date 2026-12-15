@@ -17,9 +17,10 @@ export async function localeFixture(language: string) {
             Runtime = entry.factory(((name: string) => {
               if (name === 'react' || name === 'react/jsx-runtime') return require(name)
               assert.ok(
-                ['@deepseek-ai/dsh-client-ui-primitives', '@deepseek-ai/dsh-client-store'].includes(
-                  name,
-                ),
+                [
+                  '@deepseek-ai/dsh-client-ui-primitives/client',
+                  '@deepseek-ai/dsh-client-store',
+                ].includes(name),
               )
               // This test uses the public dictionary runtime, not the host's Language row UI.
               return {}

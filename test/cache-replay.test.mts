@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import {
+  createUnpublishedSession,
+  MemorySessionDataService,
+} from '@deepseek-ai/dsh-agent-loop-testkit'
+import {
   AssistantStreamAccumulator,
   BlockAssembler,
   LlmRuntime,
@@ -9,7 +13,7 @@ import {
   type StreamChunk,
   ToolCallId,
 } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import native from '../index.cjs'
 import type { Accounts } from '../plugin/accounts.ts'
 import { ChatGptAdapter } from '../plugin/adapter.ts'
@@ -63,7 +67,11 @@ test('ordered response replay survives host assembly, session restoration and ad
     assembler.push(accumulator.push({ time, chunk }).chunk)
   assert.deepEqual(assembler.blocks(), [tool, reasoning, text])
   assert.deepEqual(assembler.replayState, replay)
-  const session = Session.create(SessionId('synthetic-replay-session'))
+  const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
+  const session = await createUnpublishedSession(ctx, {
+    id: SessionId('synthetic-replay-session'),
+  })
   const event = session.append(
     'assistant/message',
     {
@@ -78,18 +86,17 @@ test('ordered response replay survives host assembly, session restoration and ad
     },
     { surfaceOp: 'append' },
   )
-  const restored = Session.create(
-    session.id,
-    JSON.parse(JSON.stringify([event])),
-    JSON.parse(JSON.stringify(session.header)),
-  )
+  const restored = await createUnpublishedSession(ctx, {
+    id: session.id,
+    seed: JSON.parse(JSON.stringify([event])),
+    header: JSON.parse(JSON.stringify(session.header)),
+  })
   const messages = restored.deriveMessages()
   const restoredMessage = messages[0]
   assert.ok(restoredMessage?.role === 'assistant')
   assert.deepEqual(restoredMessage.content, [tool, reasoning, text])
   assert.deepEqual(restoredMessage.source.replayState, replay)
 
-  const ctx = new Context()
   const llm = ctx.plugin(LlmRuntime)
   await llm.await()
   const operations = new Operations()

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { LlmRuntime } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import native from '../index.cjs'
 import type { Accounts } from '../plugin/accounts.ts'
 import { ChatGptAdapter } from '../plugin/adapter.ts'
@@ -15,13 +15,13 @@ test('DSH session identity survives a restored header and fresh adapters, while 
   await llm.await()
   const record = sessionRecord()
   const accounts = { selected: async () => record } as unknown as Accounts
-  const session = Session.create(SessionId('synthetic-cache-session'))
-  const header = JSON.parse(JSON.stringify(session.header))
-  const restored = Session.create(SessionId(header.id), [], header)
-  assert.equal(restored.id, session.id)
+  const sessionId = SessionId('synthetic-cache-session')
+  const header = JSON.parse(JSON.stringify(buildSessionHeader(sessionId)))
+  const restored = SessionId(header.id)
+  assert.equal(restored, sessionId)
   const observed: (string | undefined)[] = []
   try {
-    for (const id of [session.id, restored.id, SessionId('synthetic-fork'), undefined]) {
+    for (const id of [sessionId, restored, SessionId('synthetic-fork'), undefined]) {
       const client = new native.ChatGptClient({})
       client.streamResponse = (_record, json) => {
         const request = JSON.parse(json)
@@ -51,7 +51,7 @@ test('DSH session identity survives a restored header and fresh adapters, while 
         operations.dispose()
       }
     }
-    assert.deepEqual(observed, [session.id, session.id, 'synthetic-fork', undefined])
+    assert.deepEqual(observed, [sessionId, sessionId, 'synthetic-fork', undefined])
   } finally {
     await llm.dispose()
   }

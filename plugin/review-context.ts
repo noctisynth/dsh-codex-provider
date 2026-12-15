@@ -39,7 +39,7 @@ export async function reviewContext(ctx: Context, request: ApprovalRequest, sign
   const action = pending[0]
   const header = session.requestHeader()
   const schemas =
-    action.type === 'tool/call' ? (header?.tools ?? []) : ctx.tools.schemas(request.agent)
+    action.type === 'tool/call' ? (header?.tools ?? []) : ctx.tools.getAll(request.agent)
   const matches = schemas.filter((tool) => tool.name === request.toolName)
   if (matches.length !== 1)
     throw new Error('The tool definition to review is missing or ambiguous.')

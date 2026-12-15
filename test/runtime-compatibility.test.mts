@@ -6,33 +6,23 @@ import { evaluatePluginCompatibility, getDshRuntimeVersion } from '@deepseek-ai/
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 const peerOnlyManifest = { ...manifest, engines: { node: manifest.engines.node } }
 
-test('DSH admission preserves the 0.2.2 family and adds only the supported 0.2.3 alpha', () => {
-  for (const version of [
-    '0.2.2-rc.2',
-    '0.2.2-rc.3',
-    '0.2.2-rc.4',
-    '0.2.2-rc.5',
-    '0.2.2-rc.99',
-    '0.2.2',
-    '0.2.2+build.1',
-    '0.2.3-alpha.2',
-    '0.2.3-alpha.2+build.1',
-  ]) {
+test('DSH admission accepts only the supported 0.3.0 release candidate', () => {
+  for (const version of ['0.3.0-rc.2', '0.3.0-rc.2+build.1']) {
     assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version)
     assert.equal(evaluatePluginCompatibility(peerOnlyManifest, {}, version), undefined, version)
   }
   for (const version of [
     '0.2.1',
-    '0.2.2-alpha.3',
-    '0.2.2-rc.1',
-    '0.2.3-0',
-    '0.2.3-alpha.1',
-    '0.2.3-alpha.2.1',
-    '0.2.3-alpha.3',
-    '0.2.3-rc.1',
-    '0.2.3',
+    '0.2.2-rc.2',
+    '0.2.2',
+    '0.2.3-alpha.2',
     '0.3.0-alpha.1',
+    '0.3.0-rc.1',
+    '0.3.0-rc.2.1',
+    '0.3.0-rc.3',
     '0.3.0',
+    '0.3.1',
+    '0.4.0',
   ]) {
     const issue = evaluatePluginCompatibility(manifest, {}, version)
     assert.ok(issue, version)

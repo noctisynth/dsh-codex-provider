@@ -32,7 +32,7 @@ test('plugin preferences persist through host settings without remounting author
     patchPath: join(profileDirectory, 'cordis.patch.yml'),
     installAnchor: fileURLToPath(new URL('../package.json', import.meta.url)),
     startedBundles: [],
-    overlays: [],
+    overlayPaths: [],
     telemetryDisabledEnv: undefined,
   }
   initProfile(profileDirectory, [])

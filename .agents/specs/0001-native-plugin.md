@@ -1,6 +1,6 @@
 # Rust 原生插件技术方案
 
-编号：SPEC-001。依据：RFC-001。状态：核心主链路及已确认异常恢复已有验证，发布验收尚未完成。更新：2026-11-16。事实：FACT-002；证据：EVIDENCE-002、EVIDENCE-007、EVIDENCE-019。
+编号：SPEC-001。依据：RFC-001。状态：核心主链路及已确认异常恢复已有验证，发布验收尚未完成。更新：2026-12-15。事实：FACT-002；证据：EVIDENCE-002、EVIDENCE-007、EVIDENCE-019。
 
 ## 用户文档
 
@@ -28,7 +28,7 @@ Responses 用量转换将 input_tokens 拆为普通输入、cached_tokens 和 ca
 
 额度格式化与查询订阅分离：共享格式化函数处理套餐名称、窗口标签与按分钟更新的重置倒计时；同一 RPC 连接与账号共享查询结果、在途请求及刷新定时器。设置卡片与侧边栏复用数据，失去最后一个消费者时取消请求和定时器；后台页面不轮询，返回页面时刷新。刷新间隔沿用现有标量偏好、统一 Select 和正式配置保存，默认 5 分钟，支持关闭、1、5、15 分钟。SIWC 不订阅额度；侧边栏在原有次要文字行展示 Codex 窗口剩余比例，不增加行高或修改布局。额度卡片保留手动刷新、以服务端时间戳计算相对重置时间，Pro 各档只归一展示名称，原始接口数据不修改。
 
-额度与图片生成分别由 Rust 业务模块承担请求和响应解析，复用现有认证头、错误分类及取消；两种 legacy 共用实现。额度通过独立账号 RPC 按需读取，不混入账号状态轮询，不修改活动账号；界面仅在有额度能力的登录账号下展示。图片生成使用正式 DSH 工具注册及 AttachmentStore 保存结果，按活动账号能力控制可用性；生成结果使用宿主图片展示，不发送 Base64 文本至对话。SIWC 的 quota、image_generation 保持 false，仅在实际请求与集成验证通过后开放 legacy 对应布尔值。
+额度与图片生成分别由 Rust 业务模块承担请求和响应解析，复用现有认证头、错误分类及取消；两种 legacy 共用实现。额度通过独立账号 RPC 按需读取，不混入账号状态轮询，不修改活动账号；界面仅在有额度能力的登录账号下展示。图片生成使用正式 DSH 工具注册及 AttachmentStore 保存结果，按活动账号能力控制可用性；DSH 0.3 起以逐 Agent 的 AgentToolRegistry 维护该可用性，在 Agent 创建及凭据记录更新后刷新可见工具。生成结果使用宿主图片展示，不发送 Base64 文本至对话。SIWC 的 quota、image_generation 保持 false，仅在实际请求与集成验证通过后开放 legacy 对应布尔值。
 
 legacy 搜索使用现有 Codex Responses 路由，复用 SIWC 的 web_search、tool_choice 和来源参数、原生事件转换、引用重放及 DSH 搜索提供者。两种 legacy 共用 web_search=true，不另建传输、模型调用或专用搜索协议，不运行自动探测或额外重试。真实验证边界由 EVIDENCE-036 维护。
 
@@ -50,7 +50,7 @@ Codex legacy 目录的 client_version 固定传入 2026-12-15 核实的官方最
 
 侧边栏展示偏好采用宿主 Config 的 volatile 字段 sidebarAccount，默认 DeepSeek，使用 configForms 订阅，经受信 RPC 交宿主 Settings 写入，不自行实现持久化。选中 ChatGPT 时以优先级 -1 注册 settings.launcher，切回或插件卸载时释放注册，恢复原组件。入口遵循宿主 wide 状态，复用账号头像，显示活动且有凭据的账号；无活动登录时显示 ChatGPT 登录提示。入口展开 shadcn/Base UI Menu 的最小菜单，设置项调用公开 openSettings，恢复项写入既有偏好，退出项复用既有确认弹窗和接口。不调用宿主内部导航或复制 DeepSeek 认证菜单。账号操作完成后通知同一浏览器中的入口刷新，恢复窗口焦点时也读取最新摘要。契约及限制见 EVIDENCE-015。
 
-菜单 Portal 使用宿主同一 React DOM 运行时，构建保持 react-dom 外置；复用 DropdownMenu 的定位、键盘、关闭及焦点管理。触发器直接应用现有 Button 样式，避免 React 18 下普通函数 Button 无法接收触发器 ref。菜单关闭后打开退出确认时协调焦点，不新增第二套退出逻辑。
+菜单 Portal 使用宿主同一 React DOM 运行时，构建保持 react-dom 外置；复用 DropdownMenu 的定位、键盘、关闭及焦点管理。触发器直接应用现有 Button 样式。菜单关闭后打开退出确认时协调焦点，不新增第二套退出逻辑。
 
 侧边栏展开入口采用宿主原有的 44 像素行高、6 像素内边距、8 像素图文间距和 24 像素头像，姓名 14 像素、次要信息 12 像素；折叠入口为 36 像素方形。复用宿主圆角和悬停色，不增加卡片容器。设置切换复用小尺寸 Button。
 
@@ -72,7 +72,7 @@ HTTP 错误仅保留状态、标准 error.message/code/param、公开顶层 deta
 
 手写宿主适配和浏览器代码使用 TypeScript。tsdown 基于 Rolldown/Oxc 构建宿主 ESM 与浏览器标准 closure factory，React 由宿主提供；Oxc 的 tsrs 通过 tsconfig 检查类型。此适配仅声明宿主要求的模块入口，不实现新的浏览器模块加载器。原生构建继续完全由 napi-rs 管理。tsrs 为实验性工具，实际兼容结果由证据记录，遇到阻碍时说明，不静默替换编译器。
 
-界面重设计采用 React 与 TypeScript，保持宿主 React 运行时共享。按实际使用引入 shadcn/ui 组件，采用 Tailwind utilities；关闭插件侧 Preflight，避免重置宿主元素，使用插件专属前缀隔离工具类。颜色和字体优先映射 DSH 主题，不引入独立主题开关。仅保留 Tailwind 构建指令、必要主题映射及宿主样式装载所需的最小 CSS。组件版本与 React 18 的兼容性、Tailwind 产物的加载和样式边界须在实现时验证。
+界面重设计采用 React 与 TypeScript，保持宿主 React 运行时共享。按实际使用引入 shadcn/ui 组件，采用 Tailwind utilities；关闭插件侧 Preflight，避免重置宿主元素，使用插件专属前缀隔离工具类。颜色和字体优先映射 DSH 主题，不引入独立主题开关。仅保留 Tailwind 构建指令、必要主题映射及宿主样式装载所需的最小 CSS。组件版本与 React 19 的兼容性、Tailwind 产物的加载和样式边界须在实现时验证。
 
 账号交互状态由独立 React hook 维护，视图复用 Button、Skeleton，以分隔线账号列表组织内容。Tailwind 4 官方 CLI 生成带 cp 前缀的样式，tsdown 官方 CSS inline 导入将其收进浏览器工厂；Cordis effect 装载样式并在卸载时移除。UI 依赖只参与构建并内联，React 与 JSX runtime 由宿主提供。主题颜色直接引用 DSH 变量，保留 Tailwind 自动生成的命名空间主题变量与运行时属性声明，不引入手写全局重置。依据及验证边界见 EVIDENCE-011、EVIDENCE-012。
 
@@ -86,7 +86,7 @@ HTTP 错误仅保留状态、标准 error.message/code/param、公开顶层 deta
 
 本地安装包必须包含 Cordis 入口与补丁、官方生成的原生加载器和与目标 OS、CPU、ABI 匹配的原生产物。先完成独立加载验证，再通过桌面安装附带的 DSH CLI 更换插件；不直接编辑活动宿主的插件依赖文件。旧凭据不直接改造成新协议授权证据。
 
-DSH 安装准入与宿主 peer 统一声明为 >=0.2.2-rc.2 <0.2.3-0 || 0.2.3-alpha.2，保留 rc.2 起的 0.2.2 系列支持，并精确加入用户已确认可用的 0.2.3-alpha.2；其他 0.2.3 预发布、正式版及更高版本仍不自动准入。该范围是安装准入政策，不代表上游稳定性保证或未来版本已验证。开发与离线集成依赖精确固定到 0.2.2-rc.5，Cordis 保持 4.1 版本线；Node 最低版本对齐宿主要求的 24.9.0，CI 与本次原生加载、构建及行为验证使用 24.11.0，不单独升级无关工具或 Rust 依赖。错误转换使用 rc.2 起提供的官方 LlmError.fromFailure，保留现有机器码、公开诊断、状态和请求标识，不加入类型强制转换或旧版回退。rc.1 不再声明支持，既有 rc.1 桌面证据只作历史记录；本次实际验证层次由 EVIDENCE-057 维护。使用安装器的兼容性检查，不启用版本豁免。
+DSH 安装准入与宿主 peer 统一声明为 0.3.0-rc.2，仅支持用户确认的最新预发布版本；0.2.2 系列与 0.2.3-alpha.2 不再声明支持。该范围是安装准入政策，不代表上游稳定性保证或后续版本已验证。开发与离线集成依赖精确固定到 0.3.0-rc.2，Cordis 对齐 4.2 版本线，前端对齐 React 19；Node 最低版本对齐宿主要求的 ^24.22.3 || >=26.13.1，CI 与本机验证使用 24.24.0，不单独升级无关工具或 Rust 依赖。DSH 0.3 移除了工具条件注册、工具 schema 查询与根上下文属性；本次按新接口调整宿主适配，未改变会话、重放和缓存职责。错误转换继续使用官方 LlmError.fromFailure，保留现有机器码、公开诊断、状态和请求标识，不加入类型强制转换或旧版回退。旧版宿主证据只作历史记录；本次实际验证层次由 EVIDENCE-057 维护。使用安装器的兼容性检查，不启用版本豁免。
 
 Rust 核心承载官方认证与模型请求。JS 负责 DSH 插件注册、宿主交互及原生绑定调用。通过 napi-rs 直接集成；此前子进程标准输入输出方案不再采用。
 
@@ -100,7 +100,7 @@ Rust 按认证、请求及流式事件、绑定边界划分模块；按实际职
 
 工程治理保持认证、推理协议和用户流程不变。Rust 原生绑定的返回类型与转换独立于客户端操作，继续使用一个 crate；TypeScript 将模型元数据映射和偏好校验、搜索来源协调分开，避免在适配器或路由内堆叠转换细节。Biome 统一自有 TS/TSX、测试及配置格式与基础 lint，排除生成绑定、生成样式、构建产物及实验目录；启用 Tailwind 4 指令解析和项目样式入口，不另加并行格式化工具。
 
-UI 封装迁移至 Base UI 的 Button、Menu、Select 与 Switch，保持 React 18、宿主 React 共享及 Tailwind 前缀隔离；移除不再使用的直接 Radix 依赖。组件负责定位、选择、焦点与键盘行为，宿主模态框中的 Portal 仍归属于触发器所在弹窗。shadcn 派生样式的 MIT 许可放在组件目录并纳入包清单；使用 CLI 不改变许可保留义务。依据与验证见 EVIDENCE-025。
+UI 封装迁移至 Base UI 的 Button、Menu、Select 与 Switch，保持 React 19、宿主 React 共享及 Tailwind 前缀隔离；移除不再使用的直接 Radix 依赖。组件负责定位、选择、焦点与键盘行为，宿主模态框中的 Portal 仍归属于触发器所在弹窗。shadcn 派生样式的 MIT 许可放在组件目录并纳入包清单；使用 CLI 不改变许可保留义务。依据与验证见 EVIDENCE-025。
 
 设置 Select 从同一组选项提供 Root 的 items 值与标签映射，供 Value 渲染用户文案，不依赖弹出列表是否已挂载；实际保存值保持原配置契约。
 
@@ -206,7 +206,7 @@ Semifold 管理 changeset、根 npm 版本、release PR 和发布编排。一个
 
 根 npm 名称改为 dsh-chatgpt-rs，平台 npm 名称由官方 napi-rs 按根名派生；原生 binaryName、Rust crate、内部凭据键及业务标识保持不变。Semifold 的稳定 PackageId 保留，既有 changeset 不手工消费；registry 查询及发布使用 manifest 的实际名称。元数据指向真实公开仓库，不另行改 GitHub 仓库名。
 
-固定 Semifold 0.3.5，使用维护方 setup action 的已核对 commit。顶层 main push 且所有检查通过后，在独立最小写权限 job 先运行 ci --dry-run，以 Semifold 自身的 JSON outputs 判断版本或发布分支，不解析提交文案。存在 changeset 时由 ci 创建或更新 release PR；无 changeset 时才装配同一 run、同一提交的完整原生产物，由 ci 发布。根包及四个平台包分别信任 noctisynth/dsh-codex-provider 的 CI 发布入口，允许直接发布；GitHub 托管 runner 通过 job 级 id-token: write 提供 OIDC 身份，npm 自动交换短期凭据，不注入长期 npm token，也不在失败时回退到 token。发布前检查公开源仓库与 OIDC 环境，保留 provenance；GitHub Release 仍由 Semifold 负责，napi-rs 禁用自己的 GitHub Release。发布沿用 Node 24.11.0 随附的 npm 11.6.1，已满足 OIDC 发布要求；管理可信关系单独使用 npm 11.21.3，不升级项目依赖。
+固定 Semifold 0.3.5，使用维护方 setup action 的已核对 commit。顶层 main push 且所有检查通过后，在独立最小写权限 job 先运行 ci --dry-run，以 Semifold 自身的 JSON outputs 判断版本或发布分支，不解析提交文案。存在 changeset 时由 ci 创建或更新 release PR；无 changeset 时才装配同一 run、同一提交的完整原生产物，由 ci 发布。根包及四个平台包分别信任 noctisynth/dsh-codex-provider 的 CI 发布入口，允许直接发布；GitHub 托管 runner 通过 job 级 id-token: write 提供 OIDC 身份，npm 自动交换短期凭据，不注入长期 npm token，也不在失败时回退到 token。发布前检查公开源仓库与 OIDC 环境，保留 provenance；GitHub Release 仍由 Semifold 负责，napi-rs 禁用自己的 GitHub Release。发布沿用 Node 24.24.0 随附的 npm 11.21.3，已满足 OIDC 发布要求；管理可信关系同样使用 npm 11.21.3，不额外升级项目依赖。
 
 可信关系通过 npm trust 配置，账号必须有对应包写权限并完成 2FA；配置成功不代替首次发布验收。新配置在官方有效期内完成五包的首次 OIDC 发布后，再禁用这些包的传统 token 发布并删除仓库 NPM_TOKEN secret；不撤销可能被其他项目共享的账号 token，也不改变 GitHub 自动生成的工作流 token。失败时保留可追溯状态，不重复发布已有版本，不以本机 dry-run 声称 OIDC 已验收。
 

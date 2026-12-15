@@ -18,6 +18,14 @@ test('Cordis mounts the authorization flow and provider, then releases both on d
   }
   const ctx = new Context()
   ctx.provide('attachments', {} as never)
+  let registry: { getAll(): readonly { name: string }[] } | undefined
+  ctx.provide('tools', {
+    include(value: { getAll(): readonly { name: string }[] }) {
+      registry = value
+      return () => {}
+    },
+  } as never)
+  ctx.provide('agents', { list: () => [] } as never)
   const routes = new Set<string>()
   ctx.provide('connection', {
     fetch: {
@@ -39,6 +47,7 @@ test('Cordis mounts the authorization flow and provider, then releases both on d
     assert.deepEqual(ctx.llm.listProviders(), [{ id: 'openai-codex', name: 'ChatGPT' }])
     assert.equal(ctx.authorization.list()[0].key, 'codex-provider/accounts')
     assert.deepEqual(await ctx.llm.listModels('openai-codex'), [])
+    assert.ok(registry?.getAll().some((tool) => tool.name === 'chatgpt_image_generate'))
     assert.equal(routes.size, 8)
     await mounted.dispose()
     assert.deepEqual(ctx.llm.listProviders(), [])

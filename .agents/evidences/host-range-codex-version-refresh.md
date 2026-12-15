@@ -1,6 +1,6 @@
 # 宿主兼容范围与 Codex 版本更新验证
 
-编号：EVIDENCE-057。日期：2026-11-19。适用：本次 DSH 0.2.2 系列准入和依赖更新、Codex 模型目录兼容参数更新。
+编号：EVIDENCE-057。日期：2026-11-19；更新：2026-12-15。适用：DSH 宿主准入和依赖更新、Codex 模型目录兼容参数更新。
 
 ## 官方来源与观察
 
@@ -53,3 +53,12 @@ pnpm 因 rc.5 发布时间较近，按其机制记录仅针对所需包与精确
 - 观察：核查时 Codex 官方最新正式版本为 0.177.4，GitHub 发布于 2026-12-12 22:01:05 UTC，npm latest 于 2026-12-12 22:05:14 UTC 指向该版本；当时更高的 0.178.0、0.179.0 预发布不作为正式版。依据：<https://github.com/openai/codex/releases/tag/rust-v0.177.4>、<https://registry.npmjs.org/@openai%2Fcodex>。GitHub 未认证 REST 查询返回限流 403，改由发布 Atom 与 npm 元数据交叉核对，未将失败查询记为成功证据。
 - 用户要求将上报的 Codex 版本号设置为最新。本次仅把两种 legacy 路由共用的模型目录查询参数 client_version 由 0.170.0 改为 0.177.4；保持 SIWC、实际推理请求、凭据、路由、目录解析与缓存、项目版本及构建配置不变，不增加版本发现、配置或运行时依赖。
 - 已通过：cargo fmt --all --check、cargo clippy --all-targets --all-features -- -D warnings、61 项 Rust 单元测试；Node 24.11.0 下两套 Oxc tsrs 类型检查、Biome 全量检查和 43 项 Node 测试。未新增针对该常量的测试；未调用真实模型或真实目录接口，不能据离线构建结果声称新版本目录或模型推理已验证。未安装、推送或发布。
+
+## DSH 0.3.0-rc.2 完整适配（2026-12-15）
+
+- 观察：npm 的 latest、next 均指向 0.3.0-rc.2，alpha 为 0.3.0-alpha.1；GitHub 发布 0.3.0-rc.2 于 2026-12-14 08:56:12 UTC。该版本要求 Node ^24.22.3 || >=26.13.1、Cordis ~4.2.0，并将前端升级至 React 19。来源：<https://registry.npmjs.org/@deepseek-ai%2Fdsh>、<https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2>、<https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1>。
+- 用户确认采用完整适配，并明确只保留 0.3.0-rc.2；不再声明 0.2.2 系列或 0.2.3-alpha.2。该决定是用户确认的支持政策，不是从版本号推断的兼容保证。
+- 以 0.3.0-rc.2 的类型声明检查原实现，确认的接口差异包括：ToolsService.register 不再接收条件选项（改为逐 Agent 的 AgentToolRegistry）、ToolsService.schemas 改为 ToolRegistry.getAll、Context.root 属性改为 Context.root 符号、dsh-session 不再导出可构造的 Session 值、ProfileContext.overlays 改为 overlayPaths、客户端 locale 运行时依赖的 ui-primitives 入口改为子路径。上述是本地类型检查的观察，不等同真实宿主运行结果。
+- 实施：所有直接 DSH 开发依赖固定为 0.3.0-rc.2；Cordis 4.2、React 19、Node 最低 ^24.22.3 || >=26.13.1，CI 与本次验证使用 Node 24.24.0；移除旧 0.2.2-rc.5 的发布时间豁免，默认供应链策略下冻结锁文件检查通过。图片生成工具按 AgentToolRegistry 为每个 Agent 更新可用性，监听 Agent 创建与凭据记录更新；审批上下文改用宿主工具表；根上下文检查使用 Context.root 符号；会话相关测试使用官方 testkit 的内存 SessionData 与测试夹具；React 类型去重使用 @types/react 19.3.3 精确覆盖，避免测试渲染器与插件使用的 React 19 类型不一致。
+- 已通过：Node 24.24.0 下两套 Oxc tsrs 类型检查、Biome 全量检查、43 项 Node 测试和 Tailwind/tsdown 构建；其中 Node 测试使用正式 DSH 0.3.0-rc.2 的 LLM、工具、设置、会话测试夹具和 locale 运行时，并覆盖 DSH 准入边界与插件挂载。既有 Rust fmt、全部目标 Clippy 和 61 项单元测试保持通过；本次 DSH 适配未修改 Rust 代码。
+- 未执行真实 DSH 0.3.0-rc.2 桌面宿主或完整 Web profile 集成、真实模型及目录请求、凭据读取、安装、推送或发布；本次结论为类型/行为离线验证和兼容声明，不代表完整桌面或真实上游验收。

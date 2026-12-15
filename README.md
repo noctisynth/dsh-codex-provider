@@ -14,7 +14,7 @@ dsh plugin --profile web add dsh-chatgpt-rs
 
 若提示“这个包没有声明组合包”，请在添加插件时将 **安装源** 切换为 **npm 官方源** 后重试，镜像源可能尚未同步正式版本。
 
-适用于 DSH 0.2.2-rc.1，支持 Windows x64、macOS arm64 / x64 和 Linux x64（GNU/glibc）。
+适用于 DSH 0.3.0-rc.2，支持 Windows x64、macOS arm64 / x64 和 Linux x64（GNU/glibc）。
 
 ## 使用
 

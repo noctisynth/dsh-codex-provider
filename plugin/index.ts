@@ -1,6 +1,8 @@
-import type { Context, Volatile } from '@deepseek-ai/cordis'
+import { Context, type Volatile } from '@deepseek-ai/cordis'
+import type { Agent } from '@deepseek-ai/dsh-agent'
 import { attributionHeaders } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-settings'
+import { AgentToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import type {} from '@deepseek-ai/dsh-web'
 import z from '@deepseek-ai/schemastery'
 import native from '../index.cjs'
@@ -71,12 +73,41 @@ export function apply(ctx: Context, config: Config): void {
     if (key === accountsKey) adapter.invalidateCatalog()
   })
   ctx.llm.registerAdapter([provider], adapter)
-  ctx.inject(['tools'], (child) => {
-    child.effect(() =>
-      child.tools.register(imageGenerationTool(accounts, ctx.attachments, operations), {
-        when: () => imageGenerationAvailable(accounts),
-      }),
-    )
+  ctx.inject(['tools', 'agents'], (child) => {
+    const tool = imageGenerationTool(accounts, ctx.attachments, operations)
+    const registry = new AgentToolRegistry()
+    child.effect(() => registry.register(tool), 'codex-provider.image-generation.tool')
+    child.tools.include(registry)
+
+    let closed = false
+    child.effect(() => () => {
+      closed = true
+    })
+    const checks = new WeakMap<Agent, object>()
+    const check = async (agent: Agent) => {
+      const latest = {}
+      checks.set(agent, latest)
+      let available = false
+      try {
+        available = await imageGenerationAvailable(accounts)
+      } catch (error: unknown) {
+        if (!closed) child.logger.warn('Could not check image generation availability: %o', error)
+      }
+      if (!closed && checks.get(agent) === latest) registry.set(agent, available ? [tool.name] : [])
+    }
+    const checkInBackground = (agent: Agent) => {
+      check(agent).catch((error: unknown) => {
+        if (!closed) child.logger.warn('Could not update image generation availability: %o', error)
+      })
+    }
+    const checkAll = () => {
+      for (const agent of child.agents.list()) checkInBackground(agent)
+    }
+    child.on('agent/created', async ({ agent }) => {
+      await check(agent)
+    })
+    child.on('credentials/record-updated', checkAll)
+    checkAll()
   })
   ctx.inject(['approval', 'permissionPresets', 'tools', 'workingDirectory'], (child) => {
     mountApproval(child, adapter, () => config.codexReview.get())
@@ -94,7 +125,7 @@ export function apply(ctx: Context, config: Config): void {
       scope.effect(async () => {
         if (config.searchMode.get() === 'all') await preferences.selectSource()
         return async () => {
-          if (ctx.root.fiber.state === 2 && config.searchMode.get() === 'all')
+          if (ctx[Context.root].fiber.state === 2 && config.searchMode.get() === 'all')
             await preferences.restoreSource()
         }
       })

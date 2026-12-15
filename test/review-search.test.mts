@@ -78,7 +78,7 @@ test('host approval uses independent ChatGPT routing, exact pending context and 
   }
   ctx.provide('permissionPresets', { current: () => preset } as never)
   ctx.provide('workingDirectory', { ensure: async () => 'synthetic-workspace' } as never)
-  ctx.provide('tools', { schemas: () => [fixture('deepseek').tool] } as never)
+  ctx.provide('tools', { getAll: () => [fixture('deepseek').tool] } as never)
   const approval = new ApprovalService(ctx, { policy: 'ask' })
   Object.assign(approval, {
     approvalProjectionHandle: { stateOf: () => ({ turnOpen: true, policy }) },

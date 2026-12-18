@@ -6,8 +6,18 @@ import { evaluatePluginCompatibility, getDshRuntimeVersion } from '@deepseek-ai/
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 const peerOnlyManifest = { ...manifest, engines: { node: manifest.engines.node } }
 
-test('DSH admission accepts only the supported 0.3.0 release candidate', () => {
-  for (const version of ['0.3.0-rc.2', '0.3.0-rc.2+build.1']) {
+test('DSH admission accepts the supported 0.3.x range from rc.2', () => {
+  for (const version of [
+    '0.3.0-rc.2',
+    '0.3.0-rc.2+build.1',
+    '0.3.0-rc.2.1',
+    '0.3.0-rc.3',
+    '0.3.0-rc.4',
+    '0.3.0',
+    '0.3.1-rc.1',
+    '0.3.1',
+    '0.3.9',
+  ]) {
     assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version)
     assert.equal(evaluatePluginCompatibility(peerOnlyManifest, {}, version), undefined, version)
   }
@@ -18,11 +28,9 @@ test('DSH admission accepts only the supported 0.3.0 release candidate', () => {
     '0.2.3-alpha.2',
     '0.3.0-alpha.1',
     '0.3.0-rc.1',
-    '0.3.0-rc.2.1',
-    '0.3.0-rc.3',
-    '0.3.0',
-    '0.3.1',
+    '0.4.0-rc.1',
     '0.4.0',
+    '1.0.0',
   ]) {
     const issue = evaluatePluginCompatibility(manifest, {}, version)
     assert.ok(issue, version)
